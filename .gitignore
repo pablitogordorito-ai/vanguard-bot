@@ -1,0 +1,7 @@
+.env
+chave.txt
+cartazes.json
+atualizacoes.json
+*.tmp
+node_modules/
+testes/dados-*

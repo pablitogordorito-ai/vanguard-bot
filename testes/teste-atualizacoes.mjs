@@ -1,0 +1,34 @@
+// Confere os avisos de atualização com Roblox e Discord de mentira.
+import http from 'node:http';
+import { rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { vigiar } from '../atualizacoes.mjs';
+const arq = fileURLToPath(new URL('./dados-atualizacoes.json', import.meta.url)); rmSync(arq, { force: true });
+const cfg = JSON.parse(readFileSync(new URL('../config.json', import.meta.url)));
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const simples = s => String(s || '').normalize('NFKC').normalize('NFD').replace(/[^A-Za-z]/g, '').toUpperCase();
+let data = '2026-12-25T23:19:24.995Z', cai = false, falha = null, ped = [], logs = [];
+const srv = http.createServer((q, r) => { if (cai) { r.writeHead(500); return r.end(); } r.end(JSON.stringify({ data: [{ name: '[KJ] **Legends** @everyone', updated: data }] })); });
+await new Promise(r => srv.listen(0, '127.0.0.1', r));
+const discord = async (m, rota, corpo) => {
+  if (m === 'GET') return [{ id: '1', type: 0, name: '📢・𝐀𝐍𝐔𝐍𝐂𝐈𝐎𝐒' }, { id: '7', type: 0, name: '🔔・𝐀𝐓𝐔𝐀𝐋𝐈𝐙𝐀𝐂𝐎𝐄𝐒-𝐋𝐁𝐆' }];
+  if (falha) throw Object.assign(new Error('x'), { codigo: falha });
+  ped.push([m, rota, corpo]); return { id: 'm' + ped.length };
+};
+let erros = 0; const ok = (n, c) => { if (!c) erros++; console.log(c ? 'PASSOU ' : 'FALHOU ', n, c ? '' : JSON.stringify(ped)); };
+const ligar = () => vigiar({ discord, simples, log: (...a) => logs.push(a.join(' ')), jogo: cfg.jogo, servidor: '1', arquivo: arq, api: `http://127.0.0.1:${srv.address().port}`, cada: 40 });
+ligar(); await espera(300); ok('primeira vez não avisa', !ped.length && logs.length === 1);
+falha = 50013; data = '2026-12-26T10:00:00Z'; await espera(200); ok('sem permissão: não perde o aviso', !ped.length);
+falha = null; await espera(200); ok('avisa uma vez no canal certo', ped.length === 1 && ped[0][0] === 'POST' && ped[0][1] === '/channels/7/messages');
+console.log(ped[0]?.[2].content); ok('não marca ninguém', !/@|\*\*Legends\*\* /.test(ped[0][2].content.split('\n')[1]) && ped[0][2].allowed_mentions.parse.length === 0);
+data = '2026-12-26T10:20:00Z'; await espera(200); ok('correção edita o mesmo aviso', ped.length === 2 && ped[1][0] === 'PATCH' && /Última correção/.test(ped[1][2].content));
+data = '2026-12-25T00:00:00Z'; await espera(200); ok('data antiga é ignorada', ped.length === 2);
+cai = true; await espera(200); cai = false; await espera(150); ok('Roblox fora do ar não gera aviso', ped.length === 2);
+falha = 10008; data = '2026-12-26T10:30:00Z'; await espera(200); falha = null; await espera(100); ok('aviso apagado: não repete', ped.length === 2);
+data = '2026-12-26T18:00:00Z'; await espera(200); ok('próxima atualização avisa de novo', ped.length === 3 && ped[2][0] === 'POST');
+const e = JSON.parse(readFileSync(arq)); e.avisado -= 4 * 3600e3; writeFileSync(arq.replace('.json', '2.json'), JSON.stringify(e));
+const antes = ped.length; data = '2026-12-26T22:00:00Z';
+vigiar({ discord, simples, log() {}, jogo: cfg.jogo, servidor: '1', arquivo: arq.replace('.json', '2.json'), api: `http://127.0.0.1:${srv.address().port}`, cada: 1e6 });
+await espera(300); const p = ped.slice(antes).map(x => x[0]).sort().join(); ok('religado: lembra do que viu; depois de 3 h faz aviso novo', p === 'PATCH,POST');
+rmSync(arq, { force: true }); rmSync(arq.replace('.json', '2.json'), { force: true });
+console.log(erros ? erros + ' FALHAS' : 'TUDO CERTO'); process.exit(erros ? 1 : 0);

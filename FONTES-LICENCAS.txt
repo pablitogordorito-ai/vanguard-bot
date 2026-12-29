@@ -1,0 +1,2 @@
+Merriweather, Roboto e Noto Sans CJK sao fontes livres (SIL Open Font License / Apache 2.0).
+resvg-wasm: Mozilla Public License 2.0 (https://github.com/yisibl/resvg-js).
